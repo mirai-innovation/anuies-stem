@@ -65,9 +65,15 @@ export default async function Confirmacion() {
         <p className="max-w-[62ch] text-sm leading-relaxed text-tinta">
           Registramos tu confirmación el {fecha(conf.respondidoEn)}. Nos vemos en el Centro de
           Capacitación ANUIES de Valle de Bravo del {fechaCorta(edicion.eventoInicia)} al{" "}
-          {fechaCorta(edicion.eventoTermina)}. La coordinación te escribirá con los detalles de
-          traslado.
+          {fechaCorta(edicion.eventoTermina)}.
         </p>
+        <p className="mt-3 max-w-[62ch] text-sm leading-relaxed text-tinta">
+          Siguiente paso: indica cómo y a qué hora llegas (y tu vuelo, si viajas en avión) y sube tu INE
+          para tramitar tu seguro de viaje.
+        </p>
+        <BotonEnlace href="/llegada" className="mt-5">
+          Capturar datos de llegada →
+        </BotonEnlace>
       </Tarjeta>,
     );
   }

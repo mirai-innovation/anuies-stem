@@ -1,7 +1,19 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { autorizarSubida, type ClaseArchivo, type ResultadoSubida } from "./subidas";
+import {
+  autorizarSubida,
+  type Autorizacion,
+  type ClaseArchivo,
+  type ResultadoSubida,
+} from "./subidas";
+
+type Autorizar = (datos: {
+  clase: ClaseArchivo;
+  nombreArchivo: string;
+  contentType: string;
+  tamanoBytes: number;
+}) => Promise<Autorizacion>;
 
 export type EstadoSubida =
   | { fase: "quieto" }
@@ -57,6 +69,9 @@ export function useSubida(
   clase: ClaseArchivo,
   confirmar: (key: string, nombre: string) => Promise<ResultadoSubida>,
   alTerminar?: () => void,
+  /** Otra acción de autorización, para subidas fuera del borrador de la
+   *  aplicación (p. ej. la INE de la logística, con sus propias reglas). */
+  autorizar: Autorizar = autorizarSubida,
 ) {
   const [estado, setEstado] = useState<EstadoSubida>({ fase: "quieto" });
   const input = useRef<HTMLInputElement>(null);
@@ -64,7 +79,7 @@ export function useSubida(
   async function manejar(archivo: File) {
     setEstado({ fase: "subiendo", pct: 0, nombre: archivo.name });
 
-    const permiso = await autorizarSubida({
+    const permiso = await autorizar({
       clase,
       nombreArchivo: archivo.name,
       contentType: archivo.type,

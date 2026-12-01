@@ -258,3 +258,36 @@ export function etiquetaPaso(slug: (typeof PASOS)[number]["slug"]) {
  *  llamada termina mucho antes del límite de tiempo de una función en Vercel,
  *  y el panel puede mostrar el avance. */
 export const TAMANO_LOTE = 10;
+
+// ---------------------------------------------------------------- logística de llegada
+
+/** Sedes del traslado. La dirección de oficinas centrales se verificó en
+ *  publicaciones oficiales de ANUIES (2026). La hora de salida del transporte
+ *  se configura con TRANSPORTE_CDMX_SALIDA (texto libre, p. ej.
+ *  "domingo 13 de diciembre, 8:00 h"); mientras falte, el correo y la
+ *  pantalla dicen que se confirmará. */
+export const SEDE_ANUIES_CDMX = {
+  nombre: "Oficinas centrales ANUIES",
+  direccion: "Tenayuca 200, Col. Santa Cruz Atoyac, Alcaldía Benito Juárez, C.P. 03310, Ciudad de México",
+  mapa: "https://www.google.com/maps/search/?api=1&query=ANUIES+Tenayuca+200+Santa+Cruz+Atoyac+Ciudad+de+Mexico",
+  salida: process.env.TRANSPORTE_CDMX_SALIDA?.trim() || null,
+};
+
+export const SEDE_VALLE_BRAVO = "Centro de Capacitación ANUIES Valle de Bravo";
+
+/** Fecha límite que se comunica para entregar datos de llegada e INE. Es un
+ *  plazo de coordinación, no un candado: la pantalla sigue aceptando cambios
+ *  hasta que empieza el evento, porque un vuelo puede cambiar a última hora. */
+export const LOGISTICA_FECHA_LIMITE = new Date(
+  process.env.LOGISTICA_FECHA_LIMITE ?? "2026-12-05T23:59:00-06:00",
+);
+
+export const MODOS_LLEGADA = {
+  directo_valle: "Llego directo a Valle de Bravo",
+  transporte_cdmx: "Tomo el transporte en ANUIES CDMX",
+} as const;
+
+/** INE: se acepta foto o escaneo. Un PDF con ambos lados también vale. */
+export const TIPOS_IDENTIFICACION = ["application/pdf", "image/jpeg", "image/png"];
+export const MAX_IDENTIFICACION_BYTES = 8 * 1024 * 1024;
+export const LADOS_INE = { anverso: "Frente", reverso: "Reverso" } as const;

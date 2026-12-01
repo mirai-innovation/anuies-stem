@@ -39,7 +39,7 @@ export function almacenConfigurado() {
 
 /** La llave lleva el folio, así que los objetos de una aplicación quedan
  *  juntos y son rastreables desde la base sin consultar S3. */
-export function llave(folio: string, carpeta: "documentos" | "videos", nombre: string) {
+export function llave(folio: string, carpeta: "documentos" | "videos" | "logistica", nombre: string) {
   const limpio = nombre.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80);
   return `${PREFIJO}/${folio}/${carpeta}/${Date.now()}-${limpio}`;
 }

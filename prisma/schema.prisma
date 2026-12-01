@@ -82,6 +82,18 @@ enum EstadoConfirmacion {
   declinada
 }
 
+// Cómo llega cada confirmada al Centro ANUIES Valle de Bravo.
+enum ModoLlegada {
+  directo_valle   // llega por su cuenta a Valle de Bravo
+  transporte_cdmx // toma el transporte que sale de oficinas ANUIES en CDMX
+}
+
+// Lado de la identificación oficial (INE) para el seguro de viaje.
+enum LadoIdentificacion {
+  anverso
+  reverso
+}
+
 enum EstadoIA {
   pending
   ok
@@ -162,6 +174,37 @@ type Confirmacion {
   contactoEmergencia         String?
   tallaPlayera               String?
   aceptaTerminos             Boolean            @default(false)
+}
+
+// Archivo de la logística (copia de INE). Mismo criterio que Documento: en la
+// base solo queda la llave de S3, nunca una URL.
+type ArchivoLogistica {
+  lado           LadoIdentificacion
+  blobPathname   String
+  nombreOriginal String
+  tamanoBytes    Int
+  contentType    String
+  subidoEn       DateTime           @default(now())
+}
+
+// Datos de llegada que se piden a las confirmadas después de confirmar.
+// Vive aparte de Confirmacion porque se edita varias veces (vuelo, horario,
+// INE) y Confirmacion se escribe completa de una sola vez.
+type Logistica {
+  modoLlegada      ModoLlegada?
+  // Hora estimada de llegada al punto que corresponde según el modo:
+  // Centro ANUIES Valle de Bravo (directo) u oficinas ANUIES CDMX (transporte).
+  llegadaPunto     DateTime?
+  llegaEnVuelo     Boolean            @default(false)
+  aerolinea        String?
+  numeroVuelo      String?
+  aeropuerto       String?
+  llegadaVuelo     DateTime?
+  comentarios      String?
+  identificacion   ArchivoLogistica[]
+  actualizadoEn    DateTime?
+  // Se fija la primera vez que quedan completos datos e INE.
+  completadaEn     DateTime?
 }
 
 type Retroalimentacion {
@@ -280,6 +323,7 @@ model Application {
   videos     Video[]
 
   confirmacion Confirmacion?
+  logistica    Logistica?
 
   // Segunda declaracion, la que se firma al enviar (la primera, la de no
   // cursar el ultimo anio, vive en Academicos porque se captura en el paso 1).

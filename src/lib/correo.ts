@@ -1,6 +1,10 @@
 import nodemailer from "nodemailer";
 import { diasPara, fecha } from "./fechas";
-import { FORMATO_CARTA_COMPROMISO } from "./constantes";
+import {
+  FORMATO_CARTA_COMPROMISO,
+  SEDE_ANUIES_CDMX,
+  SEDE_VALLE_BRAVO,
+} from "./constantes";
 
 /** Correos de la convocatoria.
  *
@@ -271,6 +275,67 @@ export function correoRecordatorioConfirmacion(
   opts: Parameters<typeof recordatorioConfirmacion>[0],
 ) {
   const { asunto, html } = recordatorioConfirmacion(opts);
+  return enviar(para, asunto, html);
+}
+
+/** Solicitud de datos de llegada a las confirmadas: cómo llegan, a qué hora,
+ *  vuelo si aplica, y copia de INE para el seguro de viaje. `faltantes` lista
+ *  lo que a esa aplicante todavía le falta; vacío o null en la vista previa
+ *  genérica. Contenido separado del envío para la vista previa y la prueba. */
+export function solicitudLogistica(opts: {
+  nombre: string;
+  limite: Date;
+  eventoInicia: Date;
+  eventoTermina: Date;
+  faltantes?: string[] | null;
+  prueba?: boolean;
+  ahora?: Date;
+}) {
+  const dia = fecha(opts.limite, "EEEE d 'de' MMMM");
+  const hora = fecha(opts.limite, "HH:mm");
+  const restante = quedan(diasPara(opts.limite, opts.ahora));
+  const evento = `del ${fecha(opts.eventoInicia, "d")} al ${fecha(opts.eventoTermina, "d 'de' MMMM")}`;
+
+  const aviso = opts.prueba
+    ? `<p style="background:#FBF5F8;border:1px dashed #D6336C;padding:10px 12px;font-size:12px;color:#8A1F49;margin:0 0 18px">Correo de prueba enviado desde el panel de administración. Las aplicantes no reciben este aviso.</p>`
+    : "";
+
+  const lista =
+    opts.faltantes && opts.faltantes.length > 0
+      ? `<p style="margin-bottom:6px"><strong>Lo que todavía te falta:</strong></p>
+         <ul style="margin:0 0 16px;padding-left:20px">${opts.faltantes
+           .map((f) => `<li style="margin-bottom:4px">${escapar(f)}</li>`)
+           .join("")}</ul>`
+      : "";
+
+  const salida = SEDE_ANUIES_CDMX.salida
+    ? `Sale el <strong>${escapar(SEDE_ANUIES_CDMX.salida)}</strong>.`
+    : "Te confirmaremos la hora exacta de salida.";
+
+  return {
+    asunto: `${opts.prueba ? "[PRUEBA] " : ""}Confirma tu llegada y sube tu INE · Reto ANUIES4MX 2026`,
+    html: plantilla(
+      "Confirma tu llegada",
+      `${aviso}<p>Hola ${escapar(opts.nombre)}:</p>
+       <p>Gracias por confirmar tu lugar en el Reto ANUIES4MX 2026, ${evento} en el ${SEDE_VALLE_BRAVO}. Para organizar tu traslado y tramitar tu seguro de viaje necesitamos tres cosas:</p>
+       <ol style="margin:0 0 16px;padding-left:20px">
+         <li style="margin-bottom:8px"><strong>Cómo llegas.</strong> Directo a Valle de Bravo por tu cuenta, o en el transporte que sale de las oficinas de ANUIES en la Ciudad de México.</li>
+         <li style="margin-bottom:8px"><strong>Tu hora de llegada.</strong> Si viajas en avión, el número de vuelo y la hora en que aterrizas en México.</li>
+         <li style="margin-bottom:8px"><strong>Copia de tu INE</strong> por ambos lados (foto o PDF), para tramitar tu seguro de viaje.</li>
+       </ol>
+       <p style="background:#FBF5F8;border-left:3px solid #D6336C;padding:10px 14px;margin:0 0 16px"><strong>Transporte desde CDMX:</strong> ${SEDE_ANUIES_CDMX.nombre}, ${SEDE_ANUIES_CDMX.direccion}. ${salida} <a href="${SEDE_ANUIES_CDMX.mapa}" style="color:#8A1F49">Ver en el mapa</a>.</p>
+       ${lista}
+       <p>Captura tus datos a más tardar el <strong>${dia} a las ${hora} h</strong> (hora del centro de México): ${restante}. Si después cambia tu vuelo u horario, puedes actualizarlo en la misma pantalla.</p>`,
+      { texto: "Capturar mis datos de llegada", url: `${BASE}/llegada` },
+    ),
+  };
+}
+
+export function correoSolicitudLogistica(
+  para: string,
+  opts: Parameters<typeof solicitudLogistica>[0],
+) {
+  const { asunto, html } = solicitudLogistica(opts);
   return enviar(para, asunto, html);
 }
 
