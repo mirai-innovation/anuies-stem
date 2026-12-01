@@ -296,13 +296,8 @@ export const LADOS_INE = { anverso: "Frente", reverso: "Reverso" } as const;
 
 /** Contacto de coordinación para dudas de traslado y llegada. */
 export const CONTACTO_COORDINACION = {
-  nombre: "Eduardo Hernández",
-  telefono: "+52 1 55 4084 6691",
-  // wa.me usa 52 + 10 dígitos; el "1" de móvil ya no aplica en México.
-  whatsapp: "https://wa.me/525540846691",
+  nombre: "Rebeca (ANUIES)",
+  telefono: "+52 55 2842 3424",
+  // wa.me usa 52 + 10 dígitos.
+  whatsapp: "https://wa.me/525528423424",
 };
-
-/** Guía para participantes (qué llevar, clima, transporte). Documento aparte,
- *  compartido con enlace; se puede cambiar con GUIA_PARTICIPANTES_URL. */
-export const GUIA_PARTICIPANTES_URL =
-  process.env.GUIA_PARTICIPANTES_URL?.trim() || "https://claude.ai/artifact/TEmZFcWsaRpTqiRDcCiMiV";

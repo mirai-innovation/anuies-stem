@@ -71,9 +71,12 @@ export default async function Confirmacion() {
           Siguiente paso: indica cómo y a qué hora llegas (y tu vuelo, si viajas en avión) y sube tu INE
           para tramitar tu seguro de viaje.
         </p>
-        <BotonEnlace href="/llegada" className="mt-5">
-          Capturar datos de llegada →
-        </BotonEnlace>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <BotonEnlace href="/llegada">Capturar datos de llegada →</BotonEnlace>
+          <BotonEnlace href="/guia" variante="secundario">
+            Guía: qué llevar y clima
+          </BotonEnlace>
+        </div>
       </Tarjeta>,
     );
   }
