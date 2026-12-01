@@ -4,6 +4,7 @@ import { edicionActual, resultadosPublicados } from "@/lib/edicion";
 import { fecha, fechaCorta, fechaHora } from "@/lib/fechas";
 import {
   CONTACTO_COORDINACION,
+  GUIA_PARTICIPANTES_URL,
   LADOS_INE,
   LOGISTICA_FECHA_LIMITE,
   SEDE_ANUIES_CDMX,
@@ -72,6 +73,10 @@ export default async function Llegada() {
         <a href={`tel:${CONTACTO_COORDINACION.telefono.replace(/\s+/g, "")}`}>{CONTACTO_COORDINACION.telefono}</a> ·{" "}
         <a href={CONTACTO_COORDINACION.whatsapp} target="_blank" rel="noopener noreferrer">
           WhatsApp
+        </a>{" "}
+        ·{" "}
+        <a href={GUIA_PARTICIPANTES_URL} target="_blank" rel="noopener noreferrer">
+          Guía para participantes: qué llevar y clima ↗
         </a>
       </p>
 

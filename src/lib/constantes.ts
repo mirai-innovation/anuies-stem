@@ -301,3 +301,8 @@ export const CONTACTO_COORDINACION = {
   // wa.me usa 52 + 10 dígitos; el "1" de móvil ya no aplica en México.
   whatsapp: "https://wa.me/525540846691",
 };
+
+/** Guía para participantes (qué llevar, clima, transporte). Documento aparte,
+ *  compartido con enlace; se puede cambiar con GUIA_PARTICIPANTES_URL. */
+export const GUIA_PARTICIPANTES_URL =
+  process.env.GUIA_PARTICIPANTES_URL?.trim() || "https://claude.ai/artifact/TEmZFcWsaRpTqiRDcCiMiV";

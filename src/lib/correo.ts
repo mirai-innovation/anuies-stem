@@ -3,6 +3,7 @@ import { diasPara, fecha } from "./fechas";
 import {
   CONTACTO_COORDINACION,
   FORMATO_CARTA_COMPROMISO,
+  GUIA_PARTICIPANTES_URL,
   SEDE_ANUIES_CDMX,
   SEDE_VALLE_BRAVO,
 } from "./constantes";
@@ -327,6 +328,7 @@ export function solicitudLogistica(opts: {
        <p style="background:#FBF5F8;border-left:3px solid #D6336C;padding:10px 14px;margin:0 0 16px"><strong>Transporte a Valle de Bravo.</strong> Si no puedes llegar por tu cuenta, ANUIES ofrece transporte de la Ciudad de México a la sede. ${salida} Punto de salida: ${SEDE_ANUIES_CDMX.nombre}, ${SEDE_ANUIES_CDMX.direccion} (<a href="${SEDE_ANUIES_CDMX.mapa}" style="color:#8A1F49">ver en el mapa</a>). Llega con al menos 30 minutos de anticipación; si vienes en avión, elige un vuelo que aterrice antes del mediodía del domingo.<br><br><strong>Regreso:</strong> al cierre habrá transporte de Valle de Bravo a las oficinas de ANUIES en la Ciudad de México; sale el <strong>${escapar(SEDE_ANUIES_CDMX.regreso)}</strong>. Si vuelas de regreso, considera llegar a Tenayuca hacia las 17:00–18:00 h y elige un vuelo con margen.</p>
        ${lista}
        <p>Captura tus datos a más tardar el <strong>${dia} a las ${hora} h</strong> (hora del centro de México): ${restante}. Si después cambia tu vuelo u horario, puedes actualizarlo en la misma pantalla.</p>
+       <p style="background:#FBF5F8;border-left:3px solid #D6336C;padding:10px 14px;margin:0 0 16px"><strong>Guía para participantes:</strong> qué llevar, clima y ropa recomendada, horarios de transporte y recomendaciones para la semana. <a href="${GUIA_PARTICIPANTES_URL}" style="color:#8A1F49">Abrir la guía</a>.</p>
        <p>¿Dudas sobre tu traslado, o un imprevisto el día del viaje? Escribe o llama a ${CONTACTO_COORDINACION.nombre}: <a href="tel:${CONTACTO_COORDINACION.telefono.replace(/\s+/g, "")}" style="color:#8A1F49">${CONTACTO_COORDINACION.telefono}</a> (<a href="${CONTACTO_COORDINACION.whatsapp}" style="color:#8A1F49">WhatsApp</a>).</p>`,
       { texto: "Capturar mis datos de llegada", url: `${BASE}/llegada` },
     ),
