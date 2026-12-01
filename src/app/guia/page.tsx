@@ -7,8 +7,8 @@ import {
   SEDE_ANUIES_CDMX,
   SEDE_VALLE_BRAVO,
 } from "@/lib/constantes";
-import { BotonEnlace, Etiqueta, Tarjeta, Titulo } from "@/components/ui";
-import { aplicacionDe } from "../aplicacion-actual";
+import { Aviso, BotonEnlace, Etiqueta, Tarjeta, Titulo } from "@/components/ui";
+import { aplicacionDe } from "@/app/(aplicante)/aplicacion-actual";
 
 export const metadata = { title: "Guía para participantes · Reto ANUIES4MX 2026" };
 
@@ -94,9 +94,12 @@ function Lista({ items }: { items: string[] }) {
 }
 
 export default async function Guia() {
-  const usuario = await requiereRol("applicant");
+  const usuario = await requiereRol("applicant", "admin");
   const edicion = await edicionActual();
-  const app = await aplicacionDe(usuario.id);
+  const esAdmin = usuario.rol === "admin";
+  // Solo para la aplicante: aplicacionDe crea un borrador si no existe, y
+  // administración no debe tener uno.
+  const app = esAdmin ? null : await aplicacionDe(usuario.id);
 
   const encabezado = (
     <>
@@ -107,7 +110,7 @@ export default async function Guia() {
     </>
   );
 
-  if (!app || !resultadosPublicados(edicion) || app.dictamen !== "selected") {
+  if (!esAdmin && (!app || !resultadosPublicados(edicion) || app.dictamen !== "selected")) {
     return (
       <div className="max-w-[1000px] px-8 pb-16 pt-10">
         {encabezado}
@@ -122,11 +125,19 @@ export default async function Guia() {
 
   const evento = `del ${fecha(edicion.eventoInicia, "EEEE d")} al ${fecha(edicion.eventoTermina, "EEEE d 'de' MMMM")}`;
   const tel = CONTACTO_COORDINACION.telefono.replace(/\s+/g, "");
-  const confirmada = app.confirmacion?.estado === "confirmada";
+  const confirmada = app?.confirmacion?.estado === "confirmada";
 
   return (
     <div className="max-w-[1000px] px-8 pb-16 pt-10">
       {encabezado}
+      {esAdmin && (
+        <div className="mb-6">
+          <Aviso tono="info">
+            Vista de administración: así ven la guía las seleccionadas. El botón de acción de cada una depende de si ya
+            confirmó.
+          </Aviso>
+        </div>
+      )}
       <p className="mb-6 max-w-[72ch] text-sm leading-relaxed text-gris text-pretty">
         ¡Felicidades! Te esperamos {evento} en el {SEDE_VALLE_BRAVO}. Aquí está lo que necesitas para llegar y
         aprovechar la semana.
@@ -153,7 +164,7 @@ export default async function Guia() {
               ))}
             </tbody>
           </table>
-          {confirmada ? (
+          {esAdmin ? null : confirmada ? (
             <BotonEnlace href="/llegada" className="mt-2 justify-self-start">
               Capturar o revisar mis datos de llegada →
             </BotonEnlace>
