@@ -3,6 +3,7 @@ import { requiereRol } from "@/lib/sesion";
 import { edicionActual, resultadosPublicados } from "@/lib/edicion";
 import { fecha, fechaCorta, fechaHora } from "@/lib/fechas";
 import {
+  CONTACTO_COORDINACION,
   LADOS_INE,
   LOGISTICA_FECHA_LIMITE,
   SEDE_ANUIES_CDMX,
@@ -65,6 +66,13 @@ export default async function Llegada() {
         Con estos datos organizamos tu traslado y tramitamos tu seguro de viaje. Captúralos antes del{" "}
         <strong className="text-tinta">{fecha(LOGISTICA_FECHA_LIMITE, "d 'de' MMMM, HH:mm 'h'")}</strong>. Si
         después cambia tu vuelo u horario, actualízalo aquí mismo.
+      </p>
+      <p className="-mt-3 mb-6 max-w-[72ch] text-[13px] leading-relaxed text-gris">
+        Dudas o imprevistos con tu traslado: {CONTACTO_COORDINACION.nombre} ·{" "}
+        <a href={`tel:${CONTACTO_COORDINACION.telefono.replace(/\s+/g, "")}`}>{CONTACTO_COORDINACION.telefono}</a> ·{" "}
+        <a href={CONTACTO_COORDINACION.whatsapp} target="_blank" rel="noopener noreferrer">
+          WhatsApp
+        </a>
       </p>
 
       {faltantes.length === 0 ? (

@@ -1,6 +1,7 @@
 import nodemailer from "nodemailer";
 import { diasPara, fecha } from "./fechas";
 import {
+  CONTACTO_COORDINACION,
   FORMATO_CARTA_COMPROMISO,
   SEDE_ANUIES_CDMX,
   SEDE_VALLE_BRAVO,
@@ -319,13 +320,14 @@ export function solicitudLogistica(opts: {
       `${aviso}<p>Hola ${escapar(opts.nombre)}:</p>
        <p>Gracias por confirmar tu lugar en el Reto ANUIES4MX 2026, ${evento} en el ${SEDE_VALLE_BRAVO}. Para organizar tu traslado y tramitar tu seguro de viaje necesitamos tres cosas:</p>
        <ol style="margin:0 0 16px;padding-left:20px">
-         <li style="margin-bottom:8px"><strong>Cómo llegas.</strong> Directo a Valle de Bravo por tu cuenta, o en el transporte que sale de las oficinas de ANUIES en la Ciudad de México.</li>
+         <li style="margin-bottom:8px"><strong>Cómo llegas.</strong> Directo a Valle de Bravo por tu cuenta, o en el transporte a Valle de Bravo que ANUIES pone a tu disposición desde sus oficinas en la Ciudad de México (detalles abajo).</li>
          <li style="margin-bottom:8px"><strong>Tu hora de llegada.</strong> Si viajas en avión, el número de vuelo y la hora en que aterrizas en México.</li>
          <li style="margin-bottom:8px"><strong>Copia de tu INE</strong> por ambos lados (foto o PDF), para tramitar tu seguro de viaje.</li>
        </ol>
-       <p style="background:#FBF5F8;border-left:3px solid #D6336C;padding:10px 14px;margin:0 0 16px"><strong>Transporte desde CDMX:</strong> ${SEDE_ANUIES_CDMX.nombre}, ${SEDE_ANUIES_CDMX.direccion}. ${salida} <a href="${SEDE_ANUIES_CDMX.mapa}" style="color:#8A1F49">Ver en el mapa</a>.</p>
+       <p style="background:#FBF5F8;border-left:3px solid #D6336C;padding:10px 14px;margin:0 0 16px"><strong>Transporte a Valle de Bravo.</strong> Si no puedes llegar por tu cuenta, ANUIES ofrece transporte de la Ciudad de México a la sede. ${salida} Punto de salida: ${SEDE_ANUIES_CDMX.nombre}, ${SEDE_ANUIES_CDMX.direccion} (<a href="${SEDE_ANUIES_CDMX.mapa}" style="color:#8A1F49">ver en el mapa</a>). Llega con al menos 30 minutos de anticipación; si vienes en avión, elige un vuelo que aterrice antes del mediodía del domingo.<br><br><strong>Regreso:</strong> al cierre habrá transporte de Valle de Bravo a las oficinas de ANUIES en la Ciudad de México; sale el <strong>${escapar(SEDE_ANUIES_CDMX.regreso)}</strong>. Si vuelas de regreso, considera llegar a Tenayuca hacia las 17:00–18:00 h y elige un vuelo con margen.</p>
        ${lista}
-       <p>Captura tus datos a más tardar el <strong>${dia} a las ${hora} h</strong> (hora del centro de México): ${restante}. Si después cambia tu vuelo u horario, puedes actualizarlo en la misma pantalla.</p>`,
+       <p>Captura tus datos a más tardar el <strong>${dia} a las ${hora} h</strong> (hora del centro de México): ${restante}. Si después cambia tu vuelo u horario, puedes actualizarlo en la misma pantalla.</p>
+       <p>¿Dudas sobre tu traslado, o un imprevisto el día del viaje? Escribe o llama a ${CONTACTO_COORDINACION.nombre}: <a href="tel:${CONTACTO_COORDINACION.telefono.replace(/\s+/g, "")}" style="color:#8A1F49">${CONTACTO_COORDINACION.telefono}</a> (<a href="${CONTACTO_COORDINACION.whatsapp}" style="color:#8A1F49">WhatsApp</a>).</p>`,
       { texto: "Capturar mis datos de llegada", url: `${BASE}/llegada` },
     ),
   };

@@ -264,13 +264,15 @@ export const TAMANO_LOTE = 10;
 /** Sedes del traslado. La dirección de oficinas centrales se verificó en
  *  publicaciones oficiales de ANUIES (2026). La hora de salida del transporte
  *  se configura con TRANSPORTE_CDMX_SALIDA (texto libre, p. ej.
- *  "domingo 13 de diciembre, 8:00 h"); mientras falte, el correo y la
- *  pantalla dicen que se confirmará. */
+ *  "domingo 13 de diciembre, 8:00 h"). Por defecto, la salida anunciada:
+ *  domingo 13 a partir de las 14:00 h. */
 export const SEDE_ANUIES_CDMX = {
   nombre: "Oficinas centrales ANUIES",
   direccion: "Tenayuca 200, Col. Santa Cruz Atoyac, Alcaldía Benito Juárez, C.P. 03310, Ciudad de México",
   mapa: "https://www.google.com/maps/search/?api=1&query=ANUIES+Tenayuca+200+Santa+Cruz+Atoyac+Ciudad+de+Mexico",
-  salida: process.env.TRANSPORTE_CDMX_SALIDA?.trim() || null,
+  salida: process.env.TRANSPORTE_CDMX_SALIDA?.trim() || "domingo 13 de diciembre, a partir de las 14:00 h",
+  // Regreso de Valle de Bravo a oficinas ANUIES CDMX al cierre del evento.
+  regreso: process.env.TRANSPORTE_CDMX_REGRESO?.trim() || "viernes 18 de diciembre a las 14:00 h",
 };
 
 export const SEDE_VALLE_BRAVO = "Centro de Capacitación ANUIES Valle de Bravo";
@@ -291,3 +293,11 @@ export const MODOS_LLEGADA = {
 export const TIPOS_IDENTIFICACION = ["application/pdf", "image/jpeg", "image/png"];
 export const MAX_IDENTIFICACION_BYTES = 8 * 1024 * 1024;
 export const LADOS_INE = { anverso: "Frente", reverso: "Reverso" } as const;
+
+/** Contacto de coordinación para dudas de traslado y llegada. */
+export const CONTACTO_COORDINACION = {
+  nombre: "Eduardo Hernández",
+  telefono: "+52 1 55 4084 6691",
+  // wa.me usa 52 + 10 dígitos; el "1" de móvil ya no aplica en México.
+  whatsapp: "https://wa.me/525540846691",
+};

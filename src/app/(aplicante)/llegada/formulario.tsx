@@ -39,7 +39,7 @@ export function FormularioLlegada({
   inicial: Inicial;
   minimo: string;
   maximo: string;
-  sedeCdmx: { nombre: string; direccion: string; mapa: string; salida: string | null };
+  sedeCdmx: { nombre: string; direccion: string; mapa: string; salida: string | null; regreso: string };
   sedeValle: string;
   ine: FilaIne[];
 }) {
@@ -85,7 +85,9 @@ export function FormularioLlegada({
                   {m === "transporte_cdmx" && (
                     <span className="mt-1 block text-[12.5px] text-gris">
                       {sedeCdmx.nombre} · {sedeCdmx.direccion}.{" "}
-                      {sedeCdmx.salida ? `Salida: ${sedeCdmx.salida}.` : "La hora de salida se confirmará por correo."}{" "}
+                      Transporte ANUIES a Valle de Bravo.{" "}
+                      {sedeCdmx.salida ? `Sale el ${sedeCdmx.salida}.` : "La hora de salida se confirmará por correo."}{" "}
+                      Llega 30 min antes. Regreso a CDMX: {sedeCdmx.regreso}.{" "}
                       <a href={sedeCdmx.mapa} target="_blank" rel="noopener noreferrer">
                         Ver mapa ↗
                       </a>
