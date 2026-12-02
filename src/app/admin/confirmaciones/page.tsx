@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { confirmacionAbierta, edicionActual, resultadosPublicados } from "@/lib/edicion";
 import { correoConfigurado, recordatorioConfirmacion } from "@/lib/correo";
 import { seleccionadas } from "@/lib/confirmaciones";
-import { nombreDePila } from "@/lib/constantes";
+import { DICTAMENES, nombreDePila } from "@/lib/constantes";
 import { diasPara, fecha, fechaCorta, fechaHora } from "@/lib/fechas";
 import { Etiqueta, Tarjeta, Titulo, Vacio } from "@/components/ui";
 import { GestorConfirmaciones } from "./gestor";
@@ -18,6 +18,32 @@ type Detalle = {
   para?: string;
   ok?: boolean;
 };
+
+type Movimiento = {
+  folio?: string;
+  nombre?: string;
+  de?: string;
+  a?: string;
+  dictamenPrevio?: string | null;
+  dictamenRestaurado?: string | null;
+};
+
+const ESTADO_LEGIBLE: Record<string, string> = {
+  confirmada: "Confirmada",
+  pendiente: "Pendiente",
+  declinada: "Fuera de la lista",
+};
+
+function describirMovimiento(accion: string, d: Movimiento) {
+  const dictamen = (v?: string | null) => (v ? (DICTAMENES[v as keyof typeof DICTAMENES] ?? v) : "sin dictamen");
+  if (accion === "confirmacion.admin.agregada") {
+    return `Agregada como confirmada (antes: ${dictamen(d.dictamenPrevio)})`;
+  }
+  if (accion === "confirmacion.admin.retirada") {
+    return `Quitada de la lista (vuelve a: ${dictamen(d.dictamenRestaurado)})`;
+  }
+  return `${ESTADO_LEGIBLE[d.de ?? ""] ?? d.de} → ${ESTADO_LEGIBLE[d.a ?? ""] ?? d.a}`;
+}
 
 export default async function Confirmaciones() {
   const actor = await requiereRol("admin");
@@ -42,6 +68,13 @@ export default async function Confirmaciones() {
     include: { actor: { select: { nombre: true } } },
   });
   const ultimo = historial.find((h) => h.accion === "confirmacion.recordatorio.envio");
+
+  const movimientos = await db.auditLog.findMany({
+    where: { accion: { startsWith: "confirmacion.admin." } },
+    orderBy: { creadoEn: "desc" },
+    take: 30,
+    include: { actor: { select: { nombre: true } } },
+  });
 
   const publicados = resultadosPublicados(edicion);
 
@@ -70,6 +103,9 @@ export default async function Confirmaciones() {
           ultimoEnvio={ultimo ? fechaHora(ultimo.creadoEn) : null}
           previa={previa}
           filas={filas.map((f) => ({
+            appId: f.appId,
+            porAdmin: f.porAdmin,
+            agregada: f.agregada,
             folio: f.folio,
             nombre: f.nombre,
             email: f.email,
@@ -82,6 +118,45 @@ export default async function Confirmaciones() {
             emergencia: f.contactoEmergencia,
           }))}
         />
+      )}
+
+      {movimientos.length > 0 && (
+        <Tarjeta className="mt-6">
+          <Etiqueta className="mb-4">Cambios manuales a la lista</Etiqueta>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] border-collapse text-[13px]">
+              <thead>
+                <tr className="bg-fondo">
+                  {["Fecha", "Aplicante", "Cambio", "Quién"].map((h) => (
+                    <th
+                      key={h}
+                      scope="col"
+                      className="border-b border-linea px-4 py-3 text-left font-mono text-[9.5px] font-medium uppercase tracking-[0.1em] text-gris"
+                    >
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {movimientos.map((m) => {
+                  const d = (m.detalle ?? {}) as Movimiento;
+                  return (
+                    <tr key={m.id} className="border-b border-linea align-top">
+                      <td className="px-4 py-3 font-mono text-[11px] text-gris">{fechaHora(m.creadoEn)}</td>
+                      <td className="px-4 py-3">
+                        {d.nombre ?? "—"}
+                        <div className="font-mono text-[11px] text-gris">{d.folio}</div>
+                      </td>
+                      <td className="px-4 py-3">{describirMovimiento(m.accion, d)}</td>
+                      <td className="px-4 py-3 text-gris">{m.actor?.nombre ?? "—"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Tarjeta>
       )}
 
       <Tarjeta className="mt-6">

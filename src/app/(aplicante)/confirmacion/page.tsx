@@ -63,7 +63,8 @@ export default async function Confirmacion() {
       <Tarjeta tono="teal">
         <Etiqueta className="mb-3 text-teal-oscuro">Lugar confirmado</Etiqueta>
         <p className="max-w-[62ch] text-sm leading-relaxed text-tinta">
-          Registramos tu confirmación el {fecha(conf.respondidoEn)}. Nos vemos en el Centro de
+          {conf.porAdmin ? "La coordinación registró tu confirmación" : "Registramos tu confirmación"} el{" "}
+          {fecha(conf.respondidoEn)}. Nos vemos en el Centro de
           Capacitación ANUIES de Valle de Bravo del {fechaCorta(edicion.eventoInicia)} al{" "}
           {fechaCorta(edicion.eventoTermina)}.
         </p>
@@ -86,8 +87,10 @@ export default async function Confirmacion() {
       <Tarjeta>
         <Etiqueta className="mb-3">Lugar declinado</Etiqueta>
         <p className="max-w-[62ch] text-sm leading-relaxed text-gris">
-          Registramos que declinaste tu lugar el {fecha(conf.respondidoEn)}. Si fue un error,
-          escribe a la coordinación de la convocatoria lo antes posible.
+          {conf.porAdmin
+            ? `La coordinación registró que tu lugar quedó liberado el ${fecha(conf.respondidoEn)}.`
+            : `Registramos que declinaste tu lugar el ${fecha(conf.respondidoEn)}.`}{" "}
+          Si fue un error, escribe a la coordinación de la convocatoria lo antes posible.
         </p>
       </Tarjeta>,
     );

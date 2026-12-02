@@ -5,16 +5,24 @@ import { useRouter } from "next/navigation";
 import { Aviso, Barra, Boton, Campo, Chip, Entrada, Etiqueta, Tarjeta } from "@/components/ui";
 import { TAMANO_LOTE } from "@/lib/constantes";
 import {
+  agregarALista,
+  buscarParaAgregar,
+  cambiarConfirmacion,
   enviarLoteConfirmacion,
   enviarPruebaConfirmacion,
   iniciarEnvioConfirmacion,
+  type Movimiento,
 } from "./acciones";
+import type { Candidata } from "@/lib/confirmaciones";
 
 type Estado = "confirmada" | "pendiente" | "declinada";
 type Filtro = "todas" | Estado;
 type Mensaje = { tono: "exito" | "error" | "info"; texto: string } | null;
 
 type Fila = {
+  appId: string;
+  porAdmin: boolean;
+  agregada: boolean;
   folio: string;
   nombre: string;
   email: string;
@@ -32,6 +40,36 @@ const CHIP: Record<Estado, { texto: string; tono: "teal" | "rosa" | "gris" }> = 
   pendiente: { texto: "Pendiente", tono: "rosa" },
   declinada: { texto: "Declinó", tono: "gris" },
 };
+
+const DICTAMEN: Record<string, string> = {
+  waitlist: "Lista de espera",
+  rejected: "No seleccionada",
+};
+
+/** Movimientos que ofrece cada estado. "quitar" a quien se agregó desde el
+ *  panel la regresa a su dictamen anterior en lugar de dejarla como declinada. */
+function opciones(f: Fila): { mov: Movimiento; texto: string }[] {
+  const quitar = {
+    mov: "quitar" as const,
+    texto: f.agregada ? "Quitar de la lista (revertir)" : "Quitar de la lista",
+  };
+  if (f.estado === "confirmada") return [{ mov: "pendiente", texto: "Regresar a pendiente" }, quitar];
+  if (f.estado === "pendiente") return [{ mov: "confirmada", texto: "Marcar como confirmada" }, quitar];
+  return [
+    { mov: "confirmada", texto: "Marcar como confirmada" },
+    { mov: "pendiente", texto: "Regresar a pendiente" },
+  ];
+}
+
+function textoConfirmacion(f: Fila, mov: Movimiento) {
+  if (mov === "quitar") {
+    return f.agregada
+      ? `¿Quitar a ${f.nombre} de la lista? Vuelve a su dictamen anterior y deja de aparecer en llegadas y equipos.`
+      : `¿Quitar a ${f.nombre} de la lista? Su lugar queda liberado y deja de aparecer en llegadas y equipos. Se puede revertir.`;
+  }
+  if (mov === "confirmada") return `¿Marcar a ${f.nombre} como confirmada? Podrá capturar su logística de llegada.`;
+  return `¿Regresar a ${f.nombre} a pendiente?`;
+}
 
 /** Seguimiento de confirmaciones y recordatorio a las pendientes.
  *
@@ -75,6 +113,64 @@ export function GestorConfirmaciones({
   const [avance, setAvance] = useState<{ hechos: number; total: number } | null>(null);
   const [mensajeEnvio, setMensajeEnvio] = useState<Mensaje>(null);
   const [terminado, setTerminado] = useState(false);
+
+  // Movimientos manuales de la lista.
+  const [porConfirmar, setPorConfirmar] = useState<{ fila: Fila; mov: Movimiento } | null>(null);
+  const [moviendo, iniciarMovimiento] = useTransition();
+  const [mensajeLista, setMensajeLista] = useState<Mensaje>(null);
+
+  const [busqueda, setBusqueda] = useState("");
+  const [buscando, iniciarBusqueda] = useTransition();
+  const [candidatas, setCandidatas] = useState<Candidata[] | null>(null);
+  const [porAgregar, setPorAgregar] = useState<Candidata | null>(null);
+  const [agregando, iniciarAgregado] = useTransition();
+  const [mensajeAgregar, setMensajeAgregar] = useState<Mensaje>(null);
+
+  function aplicarMovimiento() {
+    if (!porConfirmar) return;
+    const { fila, mov } = porConfirmar;
+    iniciarMovimiento(async () => {
+      const r = await cambiarConfirmacion(fila.appId, mov);
+      setMensajeLista(
+        r.error ? { tono: "error", texto: r.error } : { tono: "exito", texto: r.resumen ?? "Listo." },
+      );
+      setPorConfirmar(null);
+      setAbierto(null);
+      router.refresh();
+    });
+  }
+
+  function buscar(e: React.FormEvent) {
+    e.preventDefault();
+    setMensajeAgregar(null);
+    setPorAgregar(null);
+    iniciarBusqueda(async () => {
+      const r = await buscarParaAgregar(busqueda);
+      if (r.error) {
+        setMensajeAgregar({ tono: "error", texto: r.error });
+        setCandidatas(null);
+      } else {
+        setCandidatas(r.candidatas ?? []);
+      }
+    });
+  }
+
+  function agregar() {
+    if (!porAgregar) return;
+    const c = porAgregar;
+    iniciarAgregado(async () => {
+      const r = await agregarALista(c.appId);
+      setMensajeAgregar(
+        r.error ? { tono: "error", texto: r.error } : { tono: "exito", texto: r.resumen ?? "Listo." },
+      );
+      setPorAgregar(null);
+      if (r.ok) {
+        setCandidatas((prev) => prev?.filter((x) => x.appId !== c.appId) ?? null);
+        setFiltro("todas");
+      }
+      router.refresh();
+    });
+  }
 
   const conteo = {
     todas: filas.length,
@@ -183,7 +279,7 @@ export function GestorConfirmaciones({
             note: conteo.todas ? `${Math.round((conteo.confirmada / conteo.todas) * 100)}% de seleccionadas` : "—",
           },
           { label: "Pendientes", value: String(conteo.pendiente), note: "Sin responder · reciben recordatorio" },
-          { label: "Declinaron", value: String(conteo.declinada), note: "Lugar liberado" },
+          { label: "Fuera de la lista", value: String(conteo.declinada), note: "Declinaron o se quitaron" },
         ].map((k) => (
           <Tarjeta key={k.label} className="p-5">
             <Etiqueta className="text-[9.5px]">{k.label}</Etiqueta>
@@ -201,7 +297,7 @@ export function GestorConfirmaciones({
                 ["todas", "Todas"],
                 ["confirmada", "Confirmadas"],
                 ["pendiente", "Pendientes"],
-                ["declinada", "Declinaron"],
+                ["declinada", "Fuera de la lista"],
               ] as const
             ).map(([v, label]) => (
               <button
@@ -228,6 +324,30 @@ export function GestorConfirmaciones({
           </a>
         </div>
 
+        {porConfirmar && (
+          <div className="mb-4 grid gap-2.5 border border-rosa p-3.5">
+            <span className="text-[12.5px]">{textoConfirmacion(porConfirmar.fila, porConfirmar.mov)}</span>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Boton type="button" disabled={moviendo} onClick={aplicarMovimiento}>
+                {moviendo ? "Guardando…" : "Sí, continuar"}
+              </Boton>
+              <button
+                type="button"
+                disabled={moviendo}
+                onClick={() => setPorConfirmar(null)}
+                className="cursor-pointer border-0 bg-transparent font-mono text-[11px] uppercase tracking-[0.08em] text-gris underline"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        )}
+        {mensajeLista && !porConfirmar && (
+          <div className="mb-4">
+            <Aviso tono={mensajeLista.tono}>{mensajeLista.texto}</Aviso>
+          </div>
+        )}
+
         {visibles.length === 0 ? (
           <p className="py-6 text-center text-[13px] text-gris">No hay aplicantes en este estado.</p>
         ) : (
@@ -235,9 +355,9 @@ export function GestorConfirmaciones({
             <table className="w-full min-w-[820px] border-collapse text-[13px]">
               <thead>
                 <tr className="bg-fondo">
-                  {["Folio", "Nombre", "Universidad", "Estado", "Respondió", "Ciudad", "Talla", ""].map((h) => (
+                  {["Folio", "Nombre", "Universidad", "Estado", "Respondió", "Ciudad", "Talla", "Acciones"].map((h) => (
                     <th
-                      key={h || "detalle"}
+                      key={h}
                       scope="col"
                       className="border-b border-linea px-4 py-3 text-left font-mono text-[9.5px] font-medium uppercase tracking-[0.1em] text-gris"
                     >
@@ -257,11 +377,128 @@ export function GestorConfirmaciones({
                       expandido={expandido}
                       conDetalle={conDetalle}
                       alternar={() => setAbierto(expandido ? null : f.folio)}
+                      accion={(mov) => {
+                        setMensajeLista(null);
+                        setPorConfirmar({ fila: f, mov });
+                      }}
+                      bloqueada={moviendo}
                     />
                   );
                 })}
               </tbody>
             </table>
+          </div>
+        )}
+      </Tarjeta>
+
+      <Tarjeta>
+        <Etiqueta className="mb-3 text-rosa">Agregar a la lista</Etiqueta>
+        <p className="mb-4 max-w-[72ch] text-[13px] leading-relaxed text-gris">
+          Para cubrir un lugar liberado. Busca entre las aplicantes que no están seleccionadas (lista
+          de espera o no seleccionadas). Queda seleccionada y confirmada por la coordinación, aparece en
+          llegadas y equipos, y puede capturar su logística en la plataforma. Si la quitas después,
+          vuelve a su dictamen anterior.
+        </p>
+        <form onSubmit={buscar} className="flex flex-wrap items-end gap-3">
+          <div className="min-w-[260px] flex-1">
+            <Campo id="buscar-candidata" etiqueta="Nombre, folio o correo">
+              <Entrada
+                id="buscar-candidata"
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+                placeholder="Ej. Adriana Cruz"
+              />
+            </Campo>
+          </div>
+          <Boton type="submit" variante="oscuro" disabled={buscando || busqueda.trim().length < 2}>
+            {buscando ? "Buscando…" : "Buscar"}
+          </Boton>
+        </form>
+
+        {candidatas && (
+          <div className="mt-4">
+            {candidatas.length === 0 ? (
+              <p className="text-[13px] text-gris">
+                Sin resultados entre las aplicantes no seleccionadas. Si ya está seleccionada, búscala en
+                la tabla de arriba.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[720px] border-collapse text-[13px]">
+                  <thead>
+                    <tr className="bg-fondo">
+                      {["Folio", "Nombre", "Universidad", "Dictamen", "Puntaje", ""].map((h) => (
+                        <th
+                          key={h || "accion"}
+                          scope="col"
+                          className="border-b border-linea px-4 py-3 text-left font-mono text-[9.5px] font-medium uppercase tracking-[0.1em] text-gris"
+                        >
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {candidatas.map((c) => (
+                      <tr key={c.appId} className="border-b border-linea align-top">
+                        <td className="px-4 py-2.5 font-mono text-[11.5px]">{c.folio}</td>
+                        <td className="px-4 py-2.5">
+                          {c.nombre}
+                          <div className="font-mono text-[11px] text-gris">{c.email}</div>
+                        </td>
+                        <td className="px-4 py-2.5 text-gris">{c.universidad}</td>
+                        <td className="px-4 py-2.5">
+                          <Chip tono="gris">{c.dictamen ? (DICTAMEN[c.dictamen] ?? c.dictamen) : "Sin dictamen"}</Chip>
+                        </td>
+                        <td className="px-4 py-2.5 font-mono text-[11.5px]">
+                          {c.puntaje != null ? c.puntaje.toFixed(2) : "—"}
+                        </td>
+                        <td className="px-4 py-2.5 text-right">
+                          <button
+                            type="button"
+                            disabled={agregando}
+                            onClick={() => {
+                              setMensajeAgregar(null);
+                              setPorAgregar(c);
+                            }}
+                            className="cursor-pointer border-0 bg-transparent font-mono text-[10.5px] uppercase tracking-[0.08em] text-rosa underline disabled:opacity-45"
+                          >
+                            Agregar
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+
+        {porAgregar && (
+          <div className="mt-4 grid gap-2.5 border border-rosa p-3.5">
+            <span className="text-[12.5px]">
+              ¿Agregar a {porAgregar.nombre} ({porAgregar.folio}) como seleccionada y confirmada? Verá su
+              lugar confirmado al entrar a la plataforma.
+            </span>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Boton type="button" disabled={agregando} onClick={agregar}>
+                {agregando ? "Agregando…" : "Sí, agregar"}
+              </Boton>
+              <button
+                type="button"
+                disabled={agregando}
+                onClick={() => setPorAgregar(null)}
+                className="cursor-pointer border-0 bg-transparent font-mono text-[11px] uppercase tracking-[0.08em] text-gris underline"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        )}
+        {mensajeAgregar && (
+          <div className="mt-4">
+            <Aviso tono={mensajeAgregar.tono}>{mensajeAgregar.texto}</Aviso>
           </div>
         )}
       </Tarjeta>
@@ -385,11 +622,15 @@ function FilaTabla({
   expandido,
   conDetalle,
   alternar,
+  accion,
+  bloqueada,
 }: {
   fila: Fila;
   expandido: boolean;
   conDetalle: boolean;
   alternar: () => void;
+  accion: (mov: Movimiento) => void;
+  bloqueada: boolean;
 }) {
   return (
     <>
@@ -401,22 +642,48 @@ function FilaTabla({
         </td>
         <td className="px-4 py-2.5 text-gris">{f.universidad}</td>
         <td className="px-4 py-2.5">
-          <Chip tono={CHIP[f.estado].tono}>{CHIP[f.estado].texto}</Chip>
+          <Chip tono={CHIP[f.estado].tono}>
+            {f.estado === "declinada" && f.porAdmin ? "Fuera de la lista" : CHIP[f.estado].texto}
+          </Chip>
+          {(f.agregada || f.porAdmin) && (
+            <div className="mt-1 font-mono text-[9.5px] uppercase tracking-[0.08em] text-gris">
+              {f.agregada ? "Agregada por admin" : "Cambio por admin"}
+            </div>
+          )}
         </td>
         <td className="px-4 py-2.5 font-mono text-[11px] text-gris">{f.respondido ?? "—"}</td>
         <td className="px-4 py-2.5 text-gris">{f.ciudad ?? "—"}</td>
         <td className="px-4 py-2.5 font-mono text-[11.5px]">{f.talla ?? "—"}</td>
-        <td className="px-4 py-2.5 text-right">
-          {conDetalle && (
-            <button
-              type="button"
-              onClick={alternar}
-              aria-expanded={expandido}
-              className="cursor-pointer border-0 bg-transparent font-mono text-[10.5px] uppercase tracking-[0.08em] text-rosa underline"
+        <td className="px-4 py-2.5">
+          <div className="flex flex-col items-start gap-1.5">
+            <select
+              aria-label={`Acciones para ${f.nombre}`}
+              value=""
+              disabled={bloqueada}
+              onChange={(e) => {
+                const mov = e.target.value as Movimiento;
+                if (mov) accion(mov);
+              }}
+              className="cursor-pointer border border-linea-fuerte bg-superficie px-2 py-1.5 text-[12px] text-tinta"
             >
-              {expandido ? "Ocultar" : "Detalle"}
-            </button>
-          )}
+              <option value="">Cambiar…</option>
+              {opciones(f).map((o) => (
+                <option key={o.mov} value={o.mov}>
+                  {o.texto}
+                </option>
+              ))}
+            </select>
+            {conDetalle && (
+              <button
+                type="button"
+                onClick={alternar}
+                aria-expanded={expandido}
+                className="cursor-pointer border-0 bg-transparent font-mono text-[10.5px] uppercase tracking-[0.08em] text-rosa underline"
+              >
+                {expandido ? "Ocultar" : "Detalle"}
+              </button>
+            )}
+          </div>
         </td>
       </tr>
       {expandido && (
